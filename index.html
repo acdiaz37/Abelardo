@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>El Libro de las Razones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper: #faf8f3;
+            --paper-dark: #f0ece3;
+            --ink: #1a1a1a;
+            --ink-light: #4a4a4a;
+            --accent: #8b2635;
+            --accent-light: #c44d5e;
+            --gold: #b8956a;
+            --shadow: rgba(0,0,0,0.08);
+            --shadow-deep: rgba(0,0,0,0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: #e8e4da;
+            font-family: 'Inter', sans-serif;
+            color: var(--ink);
+            touch-action: pan-y;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        .book-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+            max-height: 900px;
+            position: relative;
+            background: var(--paper);
+            border-radius: 8px;
+            box-shadow: 
+                0 0 0 1px rgba(0,0,0,0.05),
+                0 20px 60px var(--shadow-deep),
+                0 4px 12px var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Textura de papel */
+        .book-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 24px,
+                    rgba(139, 38, 53, 0.03) 24px,
+                    rgba(139, 38, 53, 0.03) 25px
+                );
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .page {
+            position: absolute;
+            inset: 0;
+            padding: 40px 28px 80px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: var(--paper);
+            z-index: 2;
+            opacity: 0;
+            transform: translateX(100%) rotateY(-8deg);
+            transform-origin: left center;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            scrollbar-width: none;
+        }
+
+        .page::-webkit-scrollbar {
+            display: none;
+        }
+
+        .page.active {
+            opacity: 1;
+            transform: translateX(0) rotateY(0deg);
+            z-index: 10;
+        }
+
+        .page.prev {
+            opacity: 0;
+            transform: translateX(-100%) rotateY(8deg);
+            z-index: 5;
+        }
+
+        /* Sombra de página */
+        .page::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(to left, rgba(0,0,0,0.04), transparent);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Header */
+        .chapter-header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding-top: 8px;
+        }
+
+        .chapter-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 13px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .chapter-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            line-height: 1.2;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 16px;
+        }
+
+        .chapter-divider {
+            width: 48px;
+            height: 2px;
+            background: var(--gold);
+            margin: 0 auto;
+            border-radius: 1px;
+        }
+
+        /* Content */
+        .content {
+            font-size: 15.5px;
+            line-height: 1.75;
+            color: var(--ink-light);
+        }
+
+        .content p {
+            margin-bottom: 20px;
+            text-align: justify;
+            hyphens: auto;
+        }
+
+        .content strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .content em {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        /* Bullets estilo editorial */
+        .bullet-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+
+        .bullet-list li {
+            position: relative;
+            padding-left: 28px;
+            margin-bottom: 16px;
+            font-size: 15px;
+            line-height: 1.65;
+        }
+
+        .bullet-list li::before {
+            content: '◆';
+            position: absolute;
+            left: 0;
+            top: 2px;
+            color: var(--accent);
+            font-size: 10px;
+        }
+
+        /* Quote block */
+        .quote-block {
+            border-left: 3px solid var(--accent);
+            padding: 16px 20px;
+            margin: 24px 0;
+            background: rgba(139, 38, 53, 0.04);
+            border-radius: 0 8px 8px 0;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 16px;
+            color: var(--ink);
+            line-height: 1.6;
+        }
+
+        .quote-author {
+            display: block;
+            margin-top: 10px;
+            font-family: 'Inter', sans-serif;
+            font-style: normal;
+            font-size: 12px;
+            color: var(--ink-light);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Emoji highlights */
+        .emoji-title {
+            font-size: 42px;
+            text-align: center;
+            margin: 8px 0 20px;
+            display: block;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+
+        .emoji-inline {
+            font-size: 1.1em;
+            margin-right: 4px;
+        }
+
+        /* Cover special */
+        .cover-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: linear-gradient(135deg, var(--paper) 0%, var(--paper-dark) 100%);
+        }
+
+        .cover-ornament {
+            font-size: 64px;
+            margin-bottom: 24px;
+            opacity: 0.9;
+        }
+
+        .cover-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 36px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--ink);
+            margin-bottom: 16px;
+            padding: 0 20px;
+        }
+
+        .cover-subtitle {
+            font-size: 14px;
+            color: var(--ink-light);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+        }
+
+        .cover-line {
+            width: 60px;
+            height: 2px;
+            background: var(--gold);
+            margin: 20px auto;
+        }
+
+        .cover-meta {
+            font-size: 12px;
+            color: var(--ink-light);
+            margin-top: auto;
+            padding-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        /* TOC */
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 24px;
+        }
+
+        .toc-list li {
+            padding: 14px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 15px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .toc-list li:active {
+            color: var(--accent);
+        }
+
+        .toc-emoji {
+            font-size: 20px;
+            margin-right: 12px;
+        }
+
+        .toc-text {
+            flex: 1;
+        }
+
+        .toc-number {
+            font-family: 'Playfair Display', serif;
+            color: var(--accent);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* Navigation */
+        .nav-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: linear-gradient(to top, var(--paper) 60%, transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .nav-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: white;
+            border: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--ink);
+            cursor: pointer;
+            pointer-events: all;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.2s;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.92);
+            background: var(--paper-dark);
+        }
+
+        .nav-btn.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .page-indicator {
+            font-family: 'Playfair Display', serif;
+            font-size: 13px;
+            color: var(--ink-light);
+            letter-spacing: 1px;
+        }
+
+        /* Progress bar */
+        .progress-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(0,0,0,0.04);
+            z-index: 30;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.4s ease;
+            border-radius: 0 2px 2px 0;
+        }
+
+        /* Swipe hint */
+        .swipe-hint {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: var(--ink-light);
+            opacity: 0.5;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            z-index: 15;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Decorative initial */
+        .drop-cap {
+            float: left;
+            font-family: 'Playfair Display', serif;
+            font-size: 56px;
+            line-height: 0.8;
+            padding-right: 10px;
+            padding-top: 6px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* Stats box */
+        .stats-box {
+            background: var(--paper-dark);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 24px 0;
+            text-align: center;
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+
+        .stats-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 36px;
+            color: var(--accent);
+            font-weight: 700;
+            display: block;
+        }
+
+        .stats-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--ink-light);
+            margin-top: 4px;
+        }
+
+        /* Final page */
+        .final-page {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .final-emoji {
+            font-size: 80px;
+            margin-bottom: 24px;
+        }
+
+        .final-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            line-height: 1.5;
+            color: var(--ink);
+            margin-bottom: 32px;
+            padding: 0 20px;
+        }
+
+        .final-cta {
+            font-size: 13px;
+            color: var(--ink-light);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Responsive adjustments */
+        @media (max-height: 700px) {
+            .page { padding: 32px 24px 70px; }
+            .chapter-title { font-size: 24px; }
+            .cover-title { font-size: 30px; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div id="app">
+        <div class="book-container">
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+
+            <!-- PÁGINA 0: PORTADA -->
+            <div class="page cover-page active" data-index="0">
+                <div style="margin-top: auto; padding-top: 60px;">
+                    <div class="cover-ornament">📖</div>
+                    <div class="cover-line"></div>
+                    <h1 class="cover-title">El Libro de<br>las Razones</h1>
+                    <p class="cover-subtitle">Un análisis detallado</p>
+                    <div class="cover-line"></div>
+                    <p style="font-family: 'Playfair Display', serif; font-style: italic; font-size: 16px; color: var(--ink-light); margin-top: 20px; padding: 0 30px;">
+                        Diez capítulos que exploran, con profundidad y rigor, las razones que hacen indispensable una reflexión crítica antes de depositar una confianza histórica.
+                    </p>
+                </div>
+                <div class="cover-meta">
+                    <span style="font-size: 18px; display: block; margin-bottom: 8px;">👆</span>
+                    Desliza para comenzar
+                </div>
+            </div>
+
+            <!-- PÁGINA 1: ÍNDICE -->
+            <div class="page" data-index="1">
+                <div class="chapter-header">
+                    <span class="chapter-number">Contenido</span>
+                    <h2 class="chapter-title" style="font-size: 24px;">Índice de Capítulos</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <ul class="toc-list" id="tocList">
+                    <li onclick="goToPage(2)"><span class="toc-emoji">⚖️</span><span class="toc-text">La mafia tiene abogado</span><span class="toc-number">I</span></li>
+                    <li onclick="goToPage(3)"><span class="toc-emoji">🤐</span><span class="toc-text">Silenciar a quien piensa</span><span class="toc-number">II</span></li>
+                    <li onclick="goToPage(4)"><span class="toc-emoji">🗳️</span><span class="toc-text">Firmas de fantasmas</span><span class="toc-number">III</span></li>
+                    <li onclick="goToPage(5)"><span class="toc-emoji">🐱</span><span class="toc-text">La crueldad de los volantes</span><span class="toc-number">IV</span></li>
+                    <li onclick="goToPage(6)"><span class="toc-emoji">🔥</span><span class="toc-text">Lenguaje de pólvora</span><span class="toc-number">V</span></li>
+                    <li onclick="goToPage(7)"><span class="toc-emoji">🎭</span><span class="toc-text">El camaleón político</span><span class="toc-number">VI</span></li>
+                    <li onclick="goToPage(8)"><span class="toc-emoji">💰</span><span class="toc-text">Legalizar lo ilegal</span><span class="toc-number">VII</span></li>
+                    <li onclick="goToPage(9)"><span class="toc-emoji">⛓️</span><span class="toc-text">Contra los derechos</span><span class="toc-number">VIII</span></li>
+                    <li onclick="goToPage(10)"><span class="toc-emoji">🌍</span><span class="toc-text">Lejano y extranjero</span><span class="toc-number">IX</span></li>
+                    <li onclick="goToPage(11)"><span class="toc-emoji">🎖️</span><span class="toc-text">Ética en venta</span><span class="toc-number">X</span></li>
+                </ul>
+            </div>
+
+            <!-- CAPÍTULO I -->
+            <div class="page" data-index="2">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo I</span>
+                    <span class="emoji-title">⚖️</span>
+                    <h2 class="chapter-title">La mafia tiene<br>abogado</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">E</span>l ejercicio del derecho es una de las profesiones más nobles cuando se practica con ética. Sin embargo, cuando un abogado construye su fortuna y su reputación defendiendo sistemáticamente a los enemigos del Estado, la línea entre la defensa legal y la complicidad se vuelve peligrosamente delgada. 🎯</p>
+
+                    <p>A lo largo de su carrera, ha representado a parapolíticos condenados, narcotraficantes de alto perfil y corruptos que han desangrado las instituciones colombianas. Lo ha hecho no con discreción, sino con una arrogancia inquietante y una sed insaciable de protagonismo mediático. 📺</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🕵️</span> Fue abogado defensor de <strong>Kiko</strong>, condenado por el asesinato de Musa Besaile, un crimen que conmocionó al país.</li>
+                        <li><span class="emoji-inline">💼</span> Representó a figuras vinculadas al entorno de <strong>Nicolás Maduro</strong> y al caso Alex Saab, una red de presunta corrupción internacional.</li>
+                        <li><span class="emoji-inline">🏛️</span> Defendió a <strong>David Guzmán</strong>, creador de DMG, llegando incluso a negar públicamente que se tratara de una pirámide financiera pese a las evidencias contundentes.</li>
+                        <li><span class="emoji-inline">💵</span> Fue investigado por <strong>enriquecimiento ilícito y lavado de activos</strong> tras el explosivo testimonio del narcotraficante Juan Carlos "El Tío" Sierra, quien afirmó bajo juramento haberle pagado la suma de un millón de dólares para facilitar su ingreso al proceso de Justicia y Paz.</li>
+                        <li><span class="emoji-inline">🔗</span> Su primo, <strong>Miguel Alfonso de la Espriella</strong>, ejerció como senador y sirvió como enlace directo entre la clase política y las Autodefensas Unidas de Colombia (AUC), revelando posteriormente el infame Pacto de la Ralito.</li>
+                    </ul>
+
+                    <div class="quote-block">
+                        "Conozco a Abelardo desde que éramos niños y hemos seguido siendo amigos."
+                        <span class="quote-author">— Salvatore Mancuso, 2008</span>
+                    </div>
+
+                    <p>En una entrevista de 2008 con Gustavo de la Espriella, Mancuso —jefe paramilitar responsable de masacres y desplazamientos masivos— lo mencionó como parte de "una lucha que todos los cordobeses han dado", sin matices ni distanciamiento. Esa cercanía no es casualidad: es el reflejo de una red de complicidades tejida durante décadas en los corredores del poder regional. ⚠️</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO II -->
+            <div class="page" data-index="3">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo II</span>
+                    <span class="emoji-title">🤐</span>
+                    <h2 class="chapter-title">Silenciar a quien<br>piensa diferente</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>a democracia se sostiene sobre el pilar fundamental de la libertad de expresión. Cuando un aspirante al poder máximo de la nación utiliza los tribunales como arma de intimidación sistemática contra quienes lo investigan, estamos ante un patrón autoritario que precede al peor de los escenarios. 🏛️</p>
+
+                    <p>El periodismo crítico es el oxígeno de una sociedad sana. Sin embargo, diversos medios y organizaciones de defensa de la libertad de prensa han documentado una estrategia deliberada de acoso judicial destinada a amedrentar, censurar y silenciar a voces incómodas. 📰</p>
+
+                    <div class="stats-box">
+                        <span class="stats-number">109</span>
+                        <span class="stats-label">Quejas documentadas por injuria y calumnia</span>
+                    </div>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">⚖️</span> Ha impulsado <strong>múltiples acciones judiciales</strong> contra periodistas que lo han puesto en evidencia, utilizando figuras legales como la petición de retractación para generar autocensura.</li>
+                        <li><span class="emoji-inline">📵</span> La <strong>Fundación para la Libertad de Prensa (FLIP)</strong> ha contabilizado 109 quejas formales por injuria y calumnia contra periodistas y voces críticas, configurando un patrón preocupante de acoso institucional.</li>
+                        <li><span class="emoji-inline">🎤</span> Periodistas como <strong>Orozco</strong> han sido blanco directo de estas tácticas, que buscan agotar económica y emocionalmente a quienes investigan el poder.</li>
+                        <li><span class="emoji-inline">🧾</span> Existen <strong>documentos activos en la Fiscalía</strong> que lo vinculan con el escándalo de las chuzadas del DAS, donde se le acusa de recibir servicios ilegales de inteligencia, incluyendo interceptaciones a contrapartes judiciales e incluso a su novia mientras ejercía como abogado de Natalia Paris.</li>
+                    </ul>
+
+                    <p>Cuando alguien que aspira a la Presidencia ya ha demostrado su disposición a perseguir al periodismo por ejercer su labor, no hace falta imaginar mucho para anticipar qué ocurriría con las libertades desde el tercer piso de la Casa de Nariño. 🚫</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO III -->
+            <div class="page" data-index="4">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo III</span>
+                    <span class="emoji-title">🗳️</span>
+                    <h2 class="chapter-title">Firmas de<br>fantasmas</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>a legitimidad de una candidatura presidencial descansa sobre el respaldo real de la ciudadanía. Cuando ese respaldo se construye sobre un pilar de mentiras, firmas falsificadas y manipulación digital, lo que se está comprando no es una elección: es una estafa a la democracia. 🎭</p>
+
+                    <p>En un sistema donde cada firma representa la voz de un ciudadano consciente, presentar millones de firmas inexistentes no es solo un delito electoral: es un insulto a la inteligencia colectiva del país. 🇨🇴</p>
+
+                    <div class="stats-box">
+                        <span class="stats-number">3M+</span>
+                        <span class="stats-label">Firmas presuntamente falsas de 5 millones presentadas</span>
+                    </div>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">📄</span> Se reveló que de los <strong>5 millones de firmas</strong> presentadas para avalar su candidatura, más de <strong>tres millones serían completamente falsas</strong>, un fraude de proporciones históricas.</li>
+                        <li><span class="emoji-inline">🤖</span> Se le acusa de <strong>pagar redes de bots</strong> y coordinar la difusión masiva de información falsa en plataformas digitales y grupos de entretenimiento para moldear artificialmente la opinión pública.</li>
+                        <li><span class="emoji-inline">🧠</span> Esta práctica no busca convencer con argumentos, sino <strong>crear la ilusión de popularidad</strong> mediante la saturación algorítmica, engañando al elector sobre el verdadero nivel de respaldo social.</li>
+                        <li><span class="emoji-inline">🎪</span> Se autoproclama "el más fuerte por la multitud", pero cuando los números se desinflan, la realidad expone un <strong>tigre de papel</strong> que no puede ganar por la vía justa del voto.</li>
+                    </ul>
+
+                    <p>Un candidato que inicia su campaña sobre una montaña de firmas inventadas está enviando un mensaje claro: para él, las reglas democráticas son obstáculos, no principios. Y si ya falsea firmas, ¿qué no será capaz de falsear desde el poder? 🃏</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO IV -->
+            <div class="page" data-index="5">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo IV</span>
+                    <span class="emoji-title">🐱</span>
+                    <h2 class="chapter-title">La crueldad de<br>los volantes</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">N</span>o hay prueba más elocuente de la moralidad de una persona que su trato hacia quienes no pueden defenderse. Los animales, en su inocencia y vulnerabilidad, son el espejo donde se revela la verdadera naturaleza humana. Cuando alguien mira ese espejo y sonríe con orgullo ante la crueldad, la alarma debe encenderse. 🚨</p>
+
+                    <p>El maltrato animal no es "una travesura de niño". Es un predictor psicológico documentado de falta de empatía, y cuando se acompaña de jactancia adulta, se convierte en una bandera roja ética de dimensiones monumentales. 🚩</p>
+
+                    <div class="quote-block">
+                        "Quería que el gato volara... le pusimos cinco volantes... ¿saben qué pasó cuando explotó?"
+                        <span class="quote-author">— Relato contado con orgullo</span>
+                    </div>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🎈</span> Se jacta públicamente de haber <strong>pegado volantes a gatos</strong> durante su infancia, una práctica de maltrato animal que buscaba forzar a un ser vivo a "volar" mediante la explosión de artefactos.</li>
+                        <li><span class="emoji-inline">😤</span> No muestra <strong>ni un ápice de arrepentimiento o autocrítica</strong>; por el contrario, lo recuerda con nostalgia y orgullo, como si fuera un trofeo de su niñez.</li>
+                        <li><span class="emoji-inline">⚖️</span> Justifica su impunidad señalando que ocurrió hace dos décadas, como si el paso del tiempo borrara la crueldad del acto o la revelación del carácter.</li>
+                        <li><span class="emoji-inline">🧠</span> La <strong>falta de empatía</strong> demostrada hacia seres indefensos es un indicador preocupante de cómo podría concebir el ejercicio del poder sobre ciudadanos vulnerables.</li>
+                    </ul>
+
+                    <p>Quien es capaz de reírse del sufrimiento de un animal de forma abierta y desafiante, está enviando un mensaje sobre sus límites éticos: simplemente no los tiene donde debería existir compasión. 🕊️</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO V -->
+            <div class="page" data-index="6">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo V</span>
+                    <span class="emoji-title">🔥</span>
+                    <h2 class="chapter-title">Lenguaje de<br>pólvora</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">C</span>olombia es un país que ha pagado con sangre el precio de la polarización. En un territorio históricamente succionado por la violencia política, las palabras no son solo sonidos: son semillas. Y cuando quien aspira a gobernar siembra odio con precisión quirúrgica, está sembrando el caos que luego niega haber convocado. 💀</p>
+
+                    <p>El lenguaje político tiene poder performativo: no describe la realidad, la construye. Hablar de "erradicar", "desmembrar" o "destazar" al oponente no es retórica exaltada; es una invitación simbólica a la violencia física en un contexto donde esa violencia ya ha demostrado ser letal. ⚔️</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🗡️</span> Ha declarado que la izquierda "<strong>siempre tendrá un enemigo amargo en mí</strong>" y que hará "todo lo que esté en su poder para desmembrarlos adecuadamente".</li>
+                        <li><span class="emoji-inline">🦠</span> Se refiere a sus opositores como una <strong>"plaga que debe ser erradicada"</strong>, un lenguaje deshumanizador que históricamente ha precedido a las peores atrocidades.</li>
+                        <li><span class="emoji-inline">🎯</span> Utiliza verbos como <strong>"destripar" y "destazar"</strong> para describir lo que pretende hacer con el adversario político, confundiendo la discrepancia ideológica con enemistad existencial.</li>
+                        <li><span class="emoji-inline">🏚️</span> En un país descrito por él mismo como un <strong>"polvorín"</strong>, esta retórica no es valentía: es irresponsabilidad criminal que pone vidas en riesgo real.</li>
+                        <li><span class="emoji-inline">🎭</span> Se presenta como defensor de la paz, pero su discurso interno es de <strong>guerra civil retórica</strong>, evidenciando una doble moral peligrosa.</li>
+                    </ul>
+
+                    <div class="quote-block">
+                        "Es tan simple como eso... esta plaga debe ser erradicada."
+                        <span class="quote-author">— Citando a "los filósofos del Plan B"</span>
+                    </div>
+
+                    <p>Un líder verdadero une. Un demagogo divide. Y cuando la división se expresa con el vocabulario de la carnicería, el país entero debería escuchar la advertencia que su instinto le grita. 🔔</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO VI -->
+            <div class="page" data-index="7">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo VI</span>
+                    <span class="emoji-title">🎭</span>
+                    <h2 class="chapter-title">El camaleón<br>político</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>a coherencia no es una virtud decorativa en un líder: es el piso sobre el cual se construye la confianza. Cuando un político cambia de principios con más velocidad que de corbata, lo que está ofreciendo no es flexibilidad: es oportunismo descarnado. 🦎</p>
+
+                    <p>La campaña de este candidato se lanzó imitando meticulosamente el estilo, el discurso e incluso el tono de voz de la Seguridad Democrática de Álvaro Uribe Vélez, a quien ha protegido judicialmente durante años. Sin embargo, cuando la conveniencia política lo exige, niega hasta su propia sombra ideológica. 🌑</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🐕</span> Asegura: <strong>"No soy uribista, soy un hombre libre, no soy el perro de nadie"</strong>, distanciándose de quien fue su principal referente.</li>
+                        <li><span class="emoji-inline">🏅</span> Horas después contradice: <strong>"Mi uribismo no está en duda, soy más uribista que doña Lina, que Jerónimo y Tomás"</strong>.</li>
+                        <li><span class="emoji-inline">⛪</span> Se declara abiertamente <strong>ateo</strong> ("no creo en nada que la razón no pueda explicar"), pero justifica su boda religiosa diciendo que "por amor se hacen tonterías".</li>
+                        <li><span class="emoji-inline">✝️</span> Simultáneamente promueve una <strong>"contrarrevolución cultural"</strong> para "regresar a Dios de donde nunca debió haber salido", usando la fe como bandera electoral mientras la niega en lo personal.</li>
+                        <li><span class="emoji-inline">🧦</span> Sus propios detractores internos admiten que <strong>"cambia de principios más rápido que de medias"</strong>, una metáfora que resume su relación instrumental con la verdad.</li>
+                    </ul>
+
+                    <p>El cinismo político no es estrategia: es desprecio al elector. Y cuando alguien puede jurar lealtad y negarla en el mismo aliento, la única certeza que ofrece es que no puede ser creído. 🤥</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO VII -->
+            <div class="page" data-index="8">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo VII</span>
+                    <span class="emoji-title">💰</span>
+                    <h2 class="chapter-title">Legalizar<br>lo ilegal</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>a justicia no es un mercado donde se puede negociar el precio de los delitos. Cuando un candidato presidencial propone que los narcotraficantes más peligrosos del planeta puedan comprar su impunidad con una fracción de su patrimonio, no está ofreciendo una política de paz: está poniendo precio a la ley. 💸</p>
+
+                    <p>La extradición ha sido una herramienta fundamental en la lucha contra el narcotráfico internacional. Eliminarla no es gestión de conflictos: es entregarle al crimen organizado una garantía de que podrán operar desde territorio colombiano con total inmunidad. 🏴‍☠️</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">💵</span> Propone <strong>legalizar el dinero del narcotráfico</strong> y eliminar la extradición, ofreciendo a los capos una salida dorada.</li>
+                        <li><span class="emoji-inline">📊</span> Sugiere un modelo absurdo: los narcos entregarían el <strong>90% de su patrimonio</strong>, pagarían tres años de cárcel y quedarían libres de extradición, como si la justicia fuera una tienda de descuentos.</li>
+                        <li><span class="emoji-inline">🤝</span> Esta propuesta no castiga el delito: lo <strong>legitima económicamente</strong>, permitiendo que fortunas construidas sobre sangre y miseria se laven y reinserten en la economía formal.</li>
+                        <li><span class="emoji-inline">🌍</span> Quiere <strong>restablecer relaciones con el gobierno de Israel</strong> en medio de un genocidio documentado que ha cobrado la vida de más de 70,000 palestinos, la mayoría niños y mujeres.</li>
+                        <li><span class="emoji-inline">🗽</span> Busca una <strong>alianza estrecha con Estados Unidos</strong> no para cooperar, sino para solicitar intervención extranjera contra la soberanía nacional.</li>
+                    </ul>
+
+                    <div class="quote-block">
+                        "¿Por qué no legalizar el 10% de capital? Ustedes entregan el 90% de su patrimonio, me pagan tres años de cárcel, no lo extradito."
+                        <span class="quote-author">— Propuesta de campaña</span>
+                    </div>
+
+                    <p>Un país que premia a sus peores criminales con impunidad negociada no tiene futuro institucional. Tiene un cartel con presidencia. 🏛️💀</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO VIII -->
+            <div class="page" data-index="9">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo VIII</span>
+                    <span class="emoji-title">⛓️</span>
+                    <h2 class="chapter-title">Contra los<br>derechos</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>os derechos humanos no son un lujo de sociedades sofisticadas: son el mínimo indispensable de cualquier civilización que se precie de tal. Cuando un candidato presidencial desprecia sistemáticamente cada avance en materia de dignidad, libertad y justicia social, está proponiendo un retroceso histórico de décadas. ⏪</p>
+
+                    <p>Su visión de Colombia es explícita: un territorio sin memoria, sin derechos reconocidos, militarizado hasta los dientes y donde la disidencia es vista como enemigo a eliminar, no como voz a escuchar. Esa no es una república: es una guarnición. 🏰</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🚫</span> Desprecia abiertamente todo lo relacionado con <strong>derechos humanos, diversidad, memoria histórica y justicia social</strong>.</li>
+                        <li><span class="emoji-inline">🤰</span> Considera el <strong>aborto un "delito inhabilitante"</strong>, negando el derecho fundamental de las mujeres a decidir sobre sus cuerpos.</li>
+                        <li><span class="emoji-inline">🏳️‍🌈</span> Se opone a los derechos de las <strong>personas sexualmente diversas</strong> y promueve una "contrarrevolución cultural" para expulsar la "ideología de género" de los hogares.</li>
+                        <li><span class="emoji-inline">🕊️</span> Rechaza el <strong>derecho a morir con dignidad</strong> (eutanasia), imponiendo su credo personal sobre la autonomía individual.</li>
+                        <li><span class="emoji-inline">🎖️</span> Quiere una Colombia <strong>"sin derechos, sin memoria, militarizada hasta los dientes"</strong>, eliminando garantías institucionales y promoviendo una visión autoritaria del poder.</li>
+                        <li><span class="emoji-inline">💀</span> Propone revivir la <strong>Seguridad Democrática</strong>, la misma política que dejó más de 6,402 ejecuciones extrajudiciales de jóvenes inocentes.</li>
+                    </ul>
+
+                    <p>Decir "este país no necesita más legitimidad, o plomo" no es firmeza: es fascismo con rimas. Y un candidato que ofrece plomo en vez de derechos está ofreciendo guerra en vez de gobierno. ⚖️</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO IX -->
+            <div class="page" data-index="10">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo IX</span>
+                    <span class="emoji-title">🌍</span>
+                    <h2 class="chapter-title">Lejano y<br>extranjero</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">U</span>n presidente debe conocer el territorio que aspira a gobernar con la intimidad de quien ha caminado sus calles, sufrido sus problemas y celebrado sus pequeñas victorias. No basta con tener pasaporte colombiano: se necesita vínculo real, cotidiano y comprometido con la realidad nacional. 🏠</p>
+
+                    <p>Vivir en el exterior no es un delito. Pero usar la residencia en Estados Unidos como base de operaciones para regresar cada cuatro años buscando un cargo público, sin haber compartido el día a día de los ciudadanos comunes, revela una relación utilitaria con el país. ✈️</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">🏙️</span> Reside en <strong>Estados Unidos desde 2017</strong>, lo que significa que ha vivido fuera de Colombia durante casi una década de los problemas más agudos del país.</li>
+                        <li><span class="emoji-inline">🗽</span> Se le cuestiona que <strong>no conoce el país real</strong>, el de los campesinos, los transportadores, los estudiantes y los trabajadores que no aparecen en los informes de consultoría internacional.</li>
+                        <li><span class="emoji-inline">🤝</span> El expresidente <strong>Andrés Pastrana confesó</strong> que fue su defensor ante acusaciones vinculadas al caso Epstein, una red de abuso infantil de dimensiones globales.</li>
+                        <li><span class="emoji-inline">🧸</span> Fue el primero en <strong>pedirle a Donald Trump que interviniera en Colombia</strong> para combatir al presidente Petro, pidiendo explícitamente una violación de la soberanía nacional.</li>
+                        <li><span class="emoji-inline">🎭</span> Se proclama defensor de la soberanía, pero cuando no puede ganar por voto justo, <strong>recurre a la intervención extranjera</strong>, demostrando que su patriotismo es selectivo y oportunista.</li>
+                    </ul>
+
+                    <div class="quote-block">
+                        "Y aquí está el osito... combatir a Petro como la amenaza y el peligro transnacional que es."
+                        <span class="quote-author">— Mensaje a Trump</span>
+                    </div>
+
+                    <p>Un líder que pide ayuda extranjera para vencer a su compatriota no es patriota: es mercenario político. Y un mercenario no defiende la patria: la subasta. 🏳️</p>
+                </div>
+            </div>
+
+            <!-- CAPÍTULO X -->
+            <div class="page" data-index="11">
+                <div class="chapter-header">
+                    <span class="chapter-number">Capítulo X</span>
+                    <span class="emoji-title">🎖️</span>
+                    <h2 class="chapter-title">Ética<br>en venta</h2>
+                    <div class="chapter-divider"></div>
+                </div>
+                <div class="content">
+                    <p><span class="drop-cap">L</span>a riqueza no es inherentemente reprobable. Pero cuando la fortuna se acumula defendiendo sistemáticamente a quienes han destruido vidas, desplazado comunidades y corrompido instituciones, esa riqueza deja de ser capital para convertirse en evidencia. 💼</p>
+
+                    <p>No se puede pretender combatir la criminalidad cuando el propio patrimonio fue edificado sobre los honorarios pagados por criminales. Esa contradicción no es ironía: es confesión. 🎭</p>
+
+                    <ul class="bullet-list">
+                        <li><span class="emoji-inline">💵</span> Su fortuna fue construida <strong>defendiendo a parapolíticos, narcos y mafiosos</strong>, convirtiendo el ejercicio del derecho en una industria de protección para los poderosos delincuentes.</li>
+                        <li><span class="emoji-inline">⚖️</span> Fue investigado por <strong>enriquecimiento ilícito</strong>, una señal de que sus ingresos no solo son éticamente cuestionables, sino potencialmente delictivos.</li>
+                        <li><span class="emoji-inline">🎪</span> Dice ser "firme contra los bandidos", pero su riqueza proviene <strong>precisamente de ellos</strong>, generando una paradoja que solo puede resolverse con cinismo absoluto.</li>
+                        <li><span class="emoji-inline">🤐</span> "Aquí no es firme en la apariencia, es firme por la plata": esta frase, dicha por quienes lo conocen de cerca, resume su filosofía práctica.</li>
+                        <li><span class="emoji-inline">🧮</span> Esa línea ética, una vez traspasada para construir patrimonio, no se puede reconstruir con discursos: está quebrada permanentemente.</li>
+                    </ul>
+
+                    <p>La pregunta que debe hacerse cada elector es simple: ¿cómo va a luchar contra los bandidos si su riqueza proviene precisamente de ellos? La respuesta, implícita en su trayectoria, es que no luchará. Negociará. 🤝💀</p>
+                </div>
+            </div>
+
+            <!-- PÁGINA FINAL -->
+            <div class="page final-page" data-index="12">
+                <div style="margin-top: auto; padding-top: 60px;">
+                    <div class="final-emoji">📖✨</div>
+                    <div class="cover-line"></div>
+                    <p class="final-text">
+                        "Esto no es un debate sobre quién grita o ruge más fuerte. Es una elección transcendental de qué tipo de país queremos y en manos de quién queremos dejarlo."
+                    </p>
+                    <div class="cover-line"></div>
+                    <p class="final-cta">
+                        Comparte esta reflexión<br>
+                        <span style="font-size: 24px; margin-top: 12px; display: block;">🤲</span>
+                    </p>
+                </div>
+                <div class="cover-meta" style="margin-top: auto;">
+                    Fin
+                </div>
+            </div>
+
+            <!-- NAVEGACIÓN -->
+            <div class="nav-bar">
+                <button class="nav-btn" id="prevBtn" onclick="prevPage()">◀</button>
+                <span class="page-indicator" id="pageIndicator">1 / 13</span>
+                <button class="nav-btn" id="nextBtn" onclick="nextPage()">▶</button>
+            </div>
+
+            <div class="swipe-hint" id="swipeHint">Desliza para navegar</div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const totalPages = 13;
+        let startX = 0;
+        let startY = 0;
+        let isSwiping = false;
+
+        function updatePages() {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach((page, index) => {
+                page.classList.remove('active', 'prev');
+                if (index === currentPage) {
+                    page.classList.add('active');
+                } else if (index < currentPage) {
+                    page.classList.add('prev');
+                }
+            });
+
+            document.getElementById('pageIndicator').textContent = (currentPage + 1) + ' / ' + totalPages;
+            document.getElementById('prevBtn').classList.toggle('disabled', currentPage === 0);
+            document.getElementById('nextBtn').classList.toggle('disabled', currentPage === totalPages - 1);
+
+            const progress = ((currentPage + 1) / totalPages) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // Ocultar hint después de primera interacción
+            if (currentPage > 0) {
+                document.getElementById('swipeHint').style.opacity = '0';
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages - 1) {
+                currentPage++;
+                updatePages();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 0) {
+                currentPage--;
+                updatePages();
+            }
+        }
+
+        function goToPage(index) {
+            currentPage = index;
+            updatePages();
+        }
+
+        // Touch events para swipe
+        const container = document.querySelector('.book-container');
+
+        container.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            isSwiping = true;
+        }, { passive: true });
+
+        container.addEventListener('touchmove', (e) => {
+            if (!isSwiping) return;
+            const currentX = e.touches[0].clientX;
+            const currentY = e.touches[0].clientY;
+            const diffX = startX - currentX;
+            const diffY = startY - currentY;
+
+            // Solo swipe horizontal significativo
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        container.addEventListener('touchend', (e) => {
+            if (!isSwiping) return;
+            const endX = e.changedTouches[0].clientX;
+            const endY = e.changedTouches[0].clientY;
+            const diffX = startX - endX;
+            const diffY = startY - endY;
+
+            // Detectar swipe horizontal
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 60) {
+                if (diffX > 0) {
+                    nextPage();
+                } else {
+                    prevPage();
+                }
+            }
+            isSwiping = false;
+        }, { passive: true });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                e.preventDefault();
+                nextPage();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevPage();
+            }
+        });
+
+        // Inicializar
+        updatePages();
+    </script>
+</body>
+</html>
